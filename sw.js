@@ -1,6 +1,6 @@
 // 앱을 폰에 저장해 오프라인에서도 열리게 한다. 인터넷이 되면 항상 최신 파일을 쓴다.
 const CACHE = 'hitofushi-1';
-const FILES = ['./', 'style.css', 'song.js', 'player.js', 'write.js', 'app.js', 'manifest.webmanifest',
+const FILES = ['./', 'style.css', 'song.js', 'player.js', 'write.js', 'library.js', 'app.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'strokes.json', 'songs/' + encodeURIComponent('예시곡.txt')];
 const RARELY_CHANGES = /\/strokes\.json$/; // 큰 파일이라 저장한 것을 먼저 쓴다. 바꾸면 CACHE 번호를 올린다.
 

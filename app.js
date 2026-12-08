@@ -5,20 +5,39 @@ const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 let songs = []; // [{ file, ...song }]
 
 /* ---------- 곡 불러오기 ---------- */
-// PC에서는 songs 폴더의 파일 목록을 읽는다. 인터넷에 올린 앱은 목록을 볼 수 없어 예시곡만 연다.
-// (5단계에서 비공개 곡 저장소를 연결한다)
+const ON_PC = ['localhost', '127.0.0.1'].includes(location.hostname);
+let notice = ''; // 곡 목록에 보여줄 말
+
+async function getText(url) {
+  const res = await fetch(url, { cache: 'no-store' });
+  if (!res.ok) throw new Error(`${url} (${res.status})`);
+  return res.text();
+}
+// PC에서는 songs 폴더를, 폰에서는 받아 둔 곡을 읽는다. 곡 저장소를 연결하기 전에는 예시곡만 보여준다.
 async function loadSongs() {
-  const get = async url => {
-    const res = await fetch(url, { cache: 'no-store' });
-    if (!res.ok) throw new Error(`${url} (${res.status})`);
-    return res.text();
-  };
-  let files = [encodeURIComponent('예시곡.txt')];
-  if (['localhost', '127.0.0.1'].includes(location.hostname)) {
-    const page = new DOMParser().parseFromString(await get('songs/'), 'text/html');
-    files = [...page.querySelectorAll('a')].map(a => a.getAttribute('href')).filter(h => /\.txt$/i.test(h));
+  let files;
+  if (!ON_PC && library.link) files = library.files;
+  else {
+    let hrefs = [encodeURIComponent('예시곡.txt')];
+    if (ON_PC) {
+      const page = new DOMParser().parseFromString(await getText('songs/'), 'text/html');
+      hrefs = [...page.querySelectorAll('a')].map(a => a.getAttribute('href')).filter(h => /\.txt$/i.test(h));
+    }
+    files = await Promise.all(hrefs.map(async h => ({ file: decodeURIComponent(h), text: await getText('songs/' + h) })));
   }
-  return Promise.all(files.map(async href => ({ file: decodeURIComponent(href), ...parseSong(await get('songs/' + href)) })));
+  songs = files.map(f => ({ file: f.file, ...parseSong(f.text) }));
+}
+// 곡 저장소에서 바뀐 곡을 받는다. 공부하는 중에는 화면을 건드리지 않는다.
+let lastSync = 0;
+async function syncSongs() {
+  if (ON_PC || !library.link || Date.now() - lastSync < 10000) return;
+  lastSync = Date.now();
+  try {
+    const changed = await library.download();
+    notice = '';
+    if (changed) await loadSongs();
+  } catch (e) { notice = e.message; }
+  if (['', '#', '#/'].includes(location.hash) || !app.innerHTML) render();
 }
 
 /* ---------- 화면 ---------- */
@@ -37,12 +56,23 @@ function lyricHtml(line) {
   return html + esc(line.ja.slice(pos));
 }
 function songListView() {
-  if (!songs.length) return '<h1>곡 목록</h1><p class="sub">songs 폴더에 곡 파일(.txt)을 넣고 새로고침하세요.</p>';
-  return '<h1>곡 목록</h1>' + songs.map(s => `<a class="item" href="#/${encodeURIComponent(s.file)}">
-    <div class="title">${esc(s.title || s.file)}</div>
-    <div class="sub">${esc(s.artist)}</div>
-    ${s.problems.length ? `<div class="warn">고칠 점 ${s.problems.length}개</div>` : ''}</a>`).join('')
+  return '<h1>곡 목록</h1>' + (notice ? `<p class="warn" role="status">${esc(notice)}</p>` : '')
+    + (songs.map(s => `<a class="item" href="#/${encodeURIComponent(s.file)}">
+      <div class="title">${esc(s.title || s.file)}</div>
+      <div class="sub">${esc(s.artist)}</div>
+      ${s.problems.length ? `<div class="warn">고칠 점 ${s.problems.length}개</div>` : ''}</a>`).join('')
+      || `<p class="sub">${ON_PC ? 'songs 폴더' : '곡 저장소'}에 곡 파일(.txt)을 넣어주세요.</p>`)
+    + (ON_PC ? '' : `<p class="setup"><a class="button" href="#/setup">곡 저장소 ${library.link ? '설정' : '연결'}</a></p>`)
     + '<p class="credit">획순 자료: <a href="http://kanjivg.tagaini.net">KanjiVG</a> (Ulrich Apel, CC BY-SA 3.0)</p>';
+}
+function setupView() {
+  const link = library.link, owner = location.hostname.split('.')[0];
+  $('#top').innerHTML = '<a class="back" href="#/">‹ 곡 목록</a>';
+  return `<h1>곡 저장소 연결</h1><p class="sub">토큰은 이 기기에만 저장되고, GitHub에서 곡을 받을 때만 써요.</p>
+    <form id="setup"><label>저장소<input name="repo" value="${esc(link ? link.repo : owner + '/Hitofushi-songs')}" autocapitalize="off" autocomplete="off" spellcheck="false" required></label>
+    <label>토큰<input name="token" type="password" autocomplete="off" required></label>
+    <p id="setupNote" class="warn" role="status"></p><button class="main">연결</button></form>
+    ${link ? '<button id="disconnect">연결 끊기</button>' : ''}`;
 }
 const PLAY_HTML = '<button id="play"></button><p id="message" class="warn" role="status"></p>';
 function lineListView(song) {
@@ -109,7 +139,7 @@ function render() {
     lastLine = line;
     if ($('#pad')) openPad($('#pad'), line.words[word].kanji[0].char);
   } else {
-    app.innerHTML = song ? lineListView(song) : songListView();
+    app.innerHTML = song ? lineListView(song) : file === 'setup' && !ON_PC ? setupView() : songListView();
     if (!song) lastLine = null;
   }
   if (listening) {
@@ -126,6 +156,12 @@ document.addEventListener('click', e => {
   if (!btn) return;
   if (btn.id === 'play') player.playing ? player.stop() : player.play();
   else if (btn.id === 'clear') clearPad($('#pad'));
+  else if (btn.id === 'disconnect') {
+    if (!confirm('연결을 끊을까요? 이 기기에 받아 둔 곡과 토큰이 지워져요. 저장소의 곡은 그대로예요.')) return;
+    library.disconnect();
+    notice = '';
+    loadSongs().finally(() => location.replace('#/'));
+  }
   else if (btn.dataset.char) {
     document.querySelectorAll('[data-char][aria-pressed]').forEach(b => b.setAttribute('aria-pressed', b === btn));
     openPad($('#pad'), btn.dataset.char);
@@ -136,8 +172,27 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.matches('.tap')) e.target.classList.toggle('show');
 });
 
+document.addEventListener('submit', async e => {
+  e.preventDefault();
+  const form = e.target, btn = form.querySelector('button');
+  const repo = form.repo.value.trim().replace(/^https:\/\/github\.com\//, '').replace(/(\.git)?\/?$/, '');
+  btn.disabled = true;
+  $('#setupNote').textContent = '';
+  try {
+    if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) throw new Error('저장소를 "아이디/저장소" 모양으로 적어주세요.');
+    await library.connect(repo, form.token.value.trim());
+    notice = '';
+    await loadSongs();
+    location.replace('#/');
+  } catch (err) {
+    if (form.isConnected) $('#setupNote').textContent = err.message;
+    btn.disabled = false;
+  }
+});
+
 window.addEventListener('hashchange', render);
-loadSongs().then(list => { songs = list; render(); }).catch(e => {
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncSongs(); });
+loadSongs().then(render).then(syncSongs).catch(e => {
   app.innerHTML = `<h1>곡을 불러오지 못했어요</h1><p class="sub">${esc(e.message)}</p>`;
 });
 if (location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');

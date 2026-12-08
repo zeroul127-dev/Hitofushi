@@ -77,3 +77,12 @@ button:disabled { opacity: .4; cursor: default; }
 .noKanji { height: 120px; }
 .credit { color: var(--sub); font-size: .75rem; margin-top: 32px; }
 .credit a { text-decoration: underline; }
+
+/* 곡 저장소 연결 */
+.setup { margin-top: 24px; }
+label { display: block; margin: 16px 0; color: var(--sub); font-size: .9rem; }
+input {
+  display: block; width: 100%; margin-top: 6px; padding: 12px; font: inherit; font-size: 16px;
+  color: var(--text); background: #181818; border: 1px solid #3a3a3a; border-radius: 8px;
+}
+#disconnect { margin-top: 32px; }
