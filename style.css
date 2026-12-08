@@ -1,0 +1,79 @@
+:root {
+  color-scheme: dark;
+  --bg: #0b0b0b; --line: #262626; --text: #fff; --sub: #aaa; --warn: #ffb74d;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.5 system-ui, "Noto Sans KR", sans-serif; overflow-wrap: anywhere;
+}
+main { max-width: 640px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 1.5rem; margin: 8px 0; }
+p { margin: 4px 0 12px; }
+a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+[lang=ja] { font-family: "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic UI", "Yu Gothic", sans-serif; }
+
+.sub { color: var(--sub); font-size: .9rem; }
+.back { display: inline-block; padding: 10px 10px 10px 0; color: var(--sub); }
+.item { display: block; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.title { font-size: 1.1rem; font-weight: 600; }
+
+.ja { font-size: 1.5rem; line-height: 2; }
+.ja rt { font-size: .55em; color: var(--sub); }
+.ko { font-size: 1.05rem; color: #ddd; }
+
+.warn { color: var(--warn); font-size: .9rem; }
+.problems { border: 1px solid var(--warn); border-radius: 8px; padding: 12px; margin: 12px 0; font-size: .9rem; }
+.problems ul { margin: 6px 0 0; padding-left: 20px; }
+
+/* 소절 공부 */
+#top { max-width: 640px; margin: 0 auto; padding: 0 16px; display: flex; justify-content: space-between; align-items: center; }
+#video { max-width: 640px; margin: 0 auto; aspect-ratio: 16 / 9; min-height: 200px; background: #000; }
+#video[hidden] { display: none; }
+#video iframe { display: block; width: 100%; height: 100%; border: 0; }
+button, .button {
+  font: inherit; color: var(--text); background: #1f1f1f; border: 0; border-radius: 24px;
+  min-height: 48px; padding: 10px 20px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+}
+button:disabled { opacity: .4; cursor: default; }
+.main { background: #fff; color: #000; font-weight: 600; }
+.steps { display: flex; border-bottom: 1px solid var(--line); }
+.steps button { flex: 1; background: none; border-radius: 0; padding: 10px 4px; color: var(--sub); }
+.steps [aria-current] { color: var(--text); font-weight: 600; box-shadow: inset 0 -2px var(--text); }
+.study { text-align: center; padding: 24px 0; min-height: 190px; }
+.study .ja { font-size: 1.8rem; }
+.study .ko { font-size: 1.15rem; margin-top: 8px; }
+#play { display: flex; margin: 0 auto; min-width: 160px; }
+#message { text-align: center; min-height: 1.5em; margin: 8px 0; }
+.moves { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+/* 단어와 한자 쓰기 */
+.word { text-align: center; padding: 8px 0; }
+.word > .ja { font-size: 2.6rem; line-height: 1.7; }
+.word rt { visibility: hidden; }
+.word .show rt { visibility: visible; }
+.tap { cursor: pointer; }
+.meaning { display: flex; gap: 12px; justify-content: center; align-items: baseline; flex-wrap: wrap; font-size: 1.15rem; }
+.meaning .ja { font-size: 1.25rem; line-height: 1.8; color: var(--sub); }
+.chars { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 12px; }
+.chars button { min-height: 44px; padding: 4px 14px; gap: 8px; }
+.chars b { font-size: 1.25rem; }
+.chars [aria-pressed=true] { background: #fff; color: #000; }
+#pad {
+  position: relative; width: min(100%, 360px, max(240px, 100dvh - 440px)); aspect-ratio: 1; margin: 0 auto;
+  background: #181818; border: 1px solid #3a3a3a; border-radius: 12px; overflow: hidden;
+}
+#pad .guide, #pad svg, #pad canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#pad canvas { touch-action: none; cursor: crosshair; }
+#pad path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+#pad .faint { stroke: #444; stroke-width: 5; }
+#pad .way { stroke: #58b0ff; stroke-width: .7; }
+#pad marker path { fill: #58b0ff; }
+#pad .no { font: 600 7px system-ui, sans-serif; fill: #ffb74d; }
+#pad .glyph { font-size: 90px; fill: #444; text-anchor: middle; dominant-baseline: central; }
+#padNote { text-align: center; margin: 4px 0; }
+#clear { display: flex; margin: 8px auto 16px; min-width: 120px; }
+.noKanji { height: 120px; }
+.credit { color: var(--sub); font-size: .75rem; margin-top: 32px; }
+.credit a { text-decoration: underline; }
