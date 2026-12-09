@@ -80,9 +80,9 @@ const PLAY_HTML = '<button id="play"></button><p id="message" class="warn" role=
 function lineListView(song) {
   $('#top').innerHTML = '<a class="back" href="#/">‹ 곡 목록</a>';
   return `<h1>${esc(song.title || song.file)}</h1><p class="sub">${esc(song.artist)}</p>
-    ${PLAY_HTML}
+    <div class="playbar">${PLAY_HTML}</div>
     ${song.problems.length ? `<div class="problems"><b>곡 파일에서 고칠 점</b><ul>${song.problems.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>` : ''}
-    ${song.lines.map((l, i) => `<a class="item" id="line${i}" href="${studyUrl(song, i, 1)}"><div class="sub">${time(l.start)}</div>
+    ${song.lines.map((l, i) => `<a class="item line" id="line${i}" href="${studyUrl(song, i, 1)}"><div class="sub">${time(l.start)}</div>
       <div class="ja" lang="ja">${lyricHtml(l)}</div><div class="ko">${esc(l.ko)}</div></a>`).join('')}`;
 }
 
@@ -125,6 +125,42 @@ function updatePlay() {
 }
 player.onChange = updatePlay;
 
+/* ---------- 소절 목록에서 지금 나오는 소절 ---------- */
+// 시간이 겹치면 모두 켜고, 소절 사이에서는 바로 앞 소절을 켜 둔다. 멈춰도 그대로 둔다.
+function nowLines(song) {
+  if (!player.ready || player.line !== WHOLE_SONG || player.fresh) return [];
+  const t = player.yt.getCurrentTime();
+  const timed = song.lines.map((l, i) => ({ l, i })).filter(x => x.l.start !== null && x.l.end > x.l.start && x.l.start <= t);
+  const on = timed.filter(x => t < x.l.end);
+  if (on.length) return on.map(x => x.i);
+  return timed.sort((a, b) => b.l.start - a.l.start).slice(0, 1).map(x => x.i);
+}
+// 소절을 영상 아래 보이는 부분의 가운데로 옮긴다
+function centerLine(el, behavior) {
+  const top = $('#top').offsetHeight + $('#video').offsetHeight + $('.playbar').offsetHeight;
+  const r = el.getBoundingClientRect();
+  scrollBy({ top: r.top + r.height / 2 - (top + innerHeight) / 2, behavior });
+}
+let listSong = null, litKey = '', followed = '', handScroll = 0;
+setInterval(() => {
+  if (!listSong) return;
+  const lit = nowLines(listSong), key = lit.join();
+  if (key !== litKey) {
+    litKey = key;
+    app.classList.toggle('lit', lit.length > 0);
+    document.querySelectorAll('.line.now').forEach(e => e.classList.remove('now'));
+    lit.forEach(i => $('#line' + i).classList.add('now'));
+  }
+  // 직접 스크롤하면 3초 동안은 따라가지 않는다
+  if (lit.length && player.playing && key !== followed && Date.now() - handScroll > 3000) {
+    followed = key;
+    centerLine($('#line' + lit[0]), 'smooth');
+  }
+}, 100);
+for (const type of ['touchmove', 'wheel']) {
+  addEventListener(type, () => { handScroll = Date.now(); followed = ''; }, { passive: true });
+}
+
 /* ---------- 화면 이동 ---------- */
 // 뒤로 가기는 지나온 순서가 아니라 소절 공부 → 소절 목록 → 곡 목록으로 간다.
 // 그래서 방문 기록에는 큰 화면에서 작은 화면으로 들어간 것만 남긴다.
@@ -154,6 +190,10 @@ function render() {
   const studying = !!line && pagesOf(line).some(p => p[0] === +step && (p[0] !== 2 || p[1] === +word));
   const listening = !!song && (!studying || +step !== 2); // 소절 목록에서는 곡 전체를 듣는다
   $('#video').hidden = !listening;
+  listSong = song && !studying ? song : null;
+  litKey = followed = '';
+  app.classList.remove('lit');
+  document.body.classList.toggle('listing', !!listSong);
   $('#top').innerHTML = '';
   if (!listening) player.stop();
   if (studying) {
@@ -169,7 +209,7 @@ function render() {
     updatePlay();
   }
   scrollTo(0, 0);
-  if (song && !studying && song.lines.includes(lastLine)) $('#line' + song.lines.indexOf(lastLine)).scrollIntoView({ block: 'center' });
+  if (song && !studying && song.lines.includes(lastLine)) centerLine($('#line' + song.lines.indexOf(lastLine)), 'instant');
 }
 
 document.addEventListener('click', e => {

@@ -47,6 +47,16 @@ button:disabled { opacity: .4; cursor: default; }
 .study { text-align: center; padding: 24px 0; min-height: 190px; }
 .study .ja { font-size: 1.8rem; }
 .study .ko { font-size: 1.15rem; margin-top: 8px; }
+/* 소절 목록: 영상과 재생 버튼을 위에 고정하고, 지금 나오는 소절을 밝게 */
+.listing #top { position: sticky; top: 0; z-index: 2; height: 44px; background: var(--bg); }
+.listing #video { position: sticky; top: 44px; z-index: 2; }
+.playbar {
+  position: sticky; top: calc(44px + max(200px, min(100vw, 640px) * 9 / 16)); z-index: 2;
+  margin: 0 -16px; padding: 8px 16px 0; background: var(--bg); border-bottom: 1px solid var(--line);
+}
+.playbar #message { min-height: 0; margin: 4px 0; }
+.lit .line { opacity: .4; }
+.lit .line.now { opacity: 1; }
 #play { display: flex; margin: 0 auto; min-width: 160px; }
 #message { text-align: center; min-height: 1.5em; margin: 8px 0; }
 /* 이전, 다음 버튼은 어느 화면에서나 맨 아래 같은 자리에 둔다 */
