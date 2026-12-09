@@ -201,6 +201,11 @@ function render() {
   const song = songs.find(s => s.file === file), line = song && song.lines[i];
   const studying = !!line && pagesOf(line).some(p => p[0] === +step && (p[0] !== 2 || p[1] === +word));
   const listening = !!song && (!studying || +step !== 2); // 소절 목록에서는 곡 전체를 듣는다
+  // 숨기는 영상이 포커스를 쥐고 있으면 폰에서 다음 터치가 먹히지 않을 수 있어서 앱 화면으로 되돌린다
+  if (!listening && $('#video').contains(document.activeElement)) {
+    document.activeElement.blur();
+    window.focus();
+  }
   $('#video').hidden = !listening;
   const timing = !!song && i === 'times';
   listSong = song && !studying && !timing ? song : null;
