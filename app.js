@@ -25,7 +25,7 @@ async function loadSongs() {
     }
     files = await Promise.all(hrefs.map(async h => ({ file: decodeURIComponent(h), text: await getText('songs/' + h) })));
   }
-  songs = files.map(f => ({ file: f.file, ...parseSong(f.text) }));
+  songs = files.map(f => ({ file: f.file, text: f.text, ...parseSong(f.text) }));
 }
 // 곡 저장소에서 바뀐 곡을 받는다. 공부하는 중에는 화면을 건드리지 않는다.
 let lastSync = 0;
@@ -80,7 +80,8 @@ const PLAY_HTML = '<button id="play"></button><p id="message" class="warn" role=
 function lineListView(song) {
   $('#top').innerHTML = '<a class="back" href="#/">‹ 곡 목록</a>';
   return `<h1>${esc(song.title || song.file)}</h1><p class="sub">${esc(song.artist)}</p>
-    <div class="playbar">${PLAY_HTML}</div>
+    <div class="playbar"><div class="row"><button id="play"></button><a class="button" href="#/${encodeURIComponent(song.file)}/times">시간 찍기</a></div>
+      <p id="message" class="warn" role="status"></p></div>
     ${song.problems.length ? `<div class="problems"><b>곡 파일에서 고칠 점</b><ul>${song.problems.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>` : ''}
     ${song.lines.map((l, i) => `<a class="item line" id="line${i}" href="${studyUrl(song, i, 1)}"><div class="sub">${time(l.start)}</div>
       <div class="ja" lang="ja">${lyricHtml(l)}</div><div class="ko">${esc(l.ko)}</div></a>`).join('')}`;
@@ -127,6 +128,7 @@ function updatePlay() {
   btn.innerHTML = !player.ready && !player.message ? '불러오는 중'
     : player.playing ? ICON.pause + '멈춤' : ICON.play + (player.line === WHOLE_SONG ? '노래 듣기' : '소절 듣기');
   btn.disabled = !player.canPlay();
+  updateTap();
   $('#message').textContent = player.message || (player.line.end > player.line.start ? '' : '곡 파일에 소절 시간이 없거나 잘못됐어요.');
 }
 player.onChange = updatePlay;
@@ -187,6 +189,8 @@ function goSame(url) {
   render();
 }
 
+const timingSong = () => (location.hash.endsWith('/times') ? songs.find(s => location.hash === `#/${encodeURIComponent(s.file)}/times`) : null);
+
 let lastLine = null; // 소절 목록으로 돌아왔을 때 보던 소절로 간다
 function render() {
   const url = location.hash.length > 2 ? location.hash : '#/';
@@ -198,10 +202,12 @@ function render() {
   const studying = !!line && pagesOf(line).some(p => p[0] === +step && (p[0] !== 2 || p[1] === +word));
   const listening = !!song && (!studying || +step !== 2); // 소절 목록에서는 곡 전체를 듣는다
   $('#video').hidden = !listening;
-  listSong = song && !studying ? song : null;
+  const timing = !!song && i === 'times';
+  listSong = song && !studying && !timing ? song : null;
   litKey = followed = '';
   app.classList.remove('lit');
-  document.body.classList.toggle('listing', !!listSong);
+  document.body.classList.toggle('listing', !!song && !studying);
+  if (!timing) player.setRate(1);
   $('#top').innerHTML = '';
   if (!listening) player.stop();
   if (studying) {
@@ -209,15 +215,16 @@ function render() {
     lastLine = line;
     if ($('#pad')) openPad($('#pad'), line.words[word].kanji[0].char);
   } else {
-    app.innerHTML = song ? lineListView(song) : file === 'setup' && !ON_PC ? setupView() : songListView();
+    app.innerHTML = timing ? timesView(song) : song ? lineListView(song) : file === 'setup' && !ON_PC ? setupView() : songListView();
     if (!song) lastLine = null;
   }
   if (listening) {
     player.open(song.videoId, studying ? line : WHOLE_SONG);
     updatePlay();
   }
+  if (timing) updateTimes(song);
   scrollTo(0, 0);
-  if (song && !studying && song.lines.includes(lastLine)) centerLine($('#line' + song.lines.indexOf(lastLine)), 'instant');
+  if (listSong && song.lines.includes(lastLine)) centerLine($('#line' + song.lines.indexOf(lastLine)), 'instant');
 }
 
 document.addEventListener('click', e => {

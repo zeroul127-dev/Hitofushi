@@ -60,6 +60,19 @@ const player = {
   stop() {
     if (this.ready) this.yt.pauseVideo();
   },
+  // 시간 찍기에서 쓴다
+  now() {
+    return this.ready ? this.yt.getCurrentTime() : 0;
+  },
+  seek(time) {
+    if (!this.ready) return;
+    if (this.warming) this.endWarm();
+    this.fresh = false;
+    this.yt.seekTo(Math.max(0, time), true);
+  },
+  setRate(rate) {
+    if (this.ready && this.yt.getPlaybackRate() !== rate) this.yt.setPlaybackRate(rate);
+  },
   canPlay() {
     return this.ready && !this.message && !!this.line && this.line.start !== null && this.line.end > this.line.start;
   },

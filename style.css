@@ -64,6 +64,29 @@ button:disabled { opacity: .4; cursor: default; }
 .lit .line { opacity: .4; }
 .lit .line.now { opacity: 1; }
 #play { display: flex; margin: 0 auto; min-width: 160px; }
+.playbar .row { display: flex; gap: 8px; justify-content: center; }
+.playbar .row #play { margin: 0; }
+
+/* 시간 찍기 */
+#nextTap { text-align: center; padding: 4px 0 8px; }
+#nextTap .ja { font-size: 1.3rem; line-height: 1.9; }
+select {
+  display: block; width: 100%; margin-top: 6px; padding: 12px; font: inherit;
+  color: var(--text); background: #181818; border: 1px solid #3a3a3a; border-radius: 8px;
+}
+.taps { margin: 0 0 16px; padding-left: 2.2em; }
+.taps li { padding: 8px 0; border-bottom: 1px solid var(--line); color: var(--sub); }
+.taps li.next { color: var(--text); }
+.taps li.done { color: #ddd; }
+.taps .ja { display: block; font-size: 1rem; line-height: 1.6; }
+.taps .when { font-size: .9rem; }
+.taps b { color: var(--text); }
+.taps s { color: #666; margin-left: 6px; }
+.wide { display: flex; width: 100%; margin: 8px 0; }
+#copyNote textarea { display: block; width: 100%; height: 160px; margin-top: 8px; color: var(--text); background: #181818; border: 1px solid #3a3a3a; border-radius: 8px; }
+#tap { min-height: 64px; font-size: 1.1rem; }
+.moves:has(#tap) { grid-template-columns: 2fr 3fr; }
+.moves #undo { padding: 10px 4px; }
 #message { text-align: center; min-height: 1.5em; margin: 8px 0; }
 /* 이전, 다음 버튼은 어느 화면에서나 맨 아래 같은 자리에 둔다 */
 .moves {
