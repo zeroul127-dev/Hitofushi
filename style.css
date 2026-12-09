@@ -17,6 +17,9 @@ a { color: inherit; text-decoration: none; }
 .sub { color: var(--sub); font-size: .9rem; }
 .back { display: inline-block; padding: 10px 10px 10px 0; color: var(--sub); }
 .item { display: block; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.song { display: flex; gap: 14px; align-items: center; }
+.cover { flex: none; width: 56px; height: 56px; border-radius: 4px; overflow: hidden; background: #1f1f1f; }
+.cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .title { font-size: 1.1rem; font-weight: 600; }
 
 .ja { font-size: 1.5rem; line-height: 2; }
@@ -46,14 +49,18 @@ button:disabled { opacity: .4; cursor: default; }
 .study .ko { font-size: 1.15rem; margin-top: 8px; }
 #play { display: flex; margin: 0 auto; min-width: 160px; }
 #message { text-align: center; min-height: 1.5em; margin: 8px 0; }
-.moves { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+/* 이전, 다음 버튼은 어느 화면에서나 맨 아래 같은 자리에 둔다 */
+.moves {
+  position: fixed; inset: auto 0 0; z-index: 1; max-width: 640px; margin: 0 auto; padding: 8px 16px 16px;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; background: var(--bg);
+}
+.moves > div { display: flex; gap: 8px; }
+.moves > div > * { flex: 1; min-width: 0; padding: 10px 0; white-space: nowrap; }
+main:has(.moves) { padding-bottom: 80px; }
 
 /* 단어와 한자 쓰기 */
 .word { text-align: center; padding: 8px 0; }
 .word > .ja { font-size: 2.6rem; line-height: 1.7; }
-.word rt { visibility: hidden; }
-.word .show rt { visibility: visible; }
-.tap { cursor: pointer; }
 .meaning { display: flex; gap: 12px; justify-content: center; align-items: baseline; flex-wrap: wrap; font-size: 1.15rem; }
 .meaning .ja { font-size: 1.25rem; line-height: 1.8; color: var(--sub); }
 .chars { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 12px; }
@@ -61,7 +68,7 @@ button:disabled { opacity: .4; cursor: default; }
 .chars b { font-size: 1.25rem; }
 .chars [aria-pressed=true] { background: #fff; color: #000; }
 #pad {
-  position: relative; width: min(100%, 360px, max(240px, 100dvh - 440px)); aspect-ratio: 1; margin: 0 auto;
+  position: relative; width: min(100%, 360px, max(240px, 100dvh - 450px)); aspect-ratio: 1; margin: 0 auto;
   background: #181818; border: 1px solid #3a3a3a; border-radius: 12px; overflow: hidden;
 }
 #pad .guide, #pad svg, #pad canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -74,7 +81,6 @@ button:disabled { opacity: .4; cursor: default; }
 #pad .glyph { font-size: 90px; fill: #444; text-anchor: middle; dominant-baseline: central; }
 #padNote { text-align: center; margin: 4px 0; }
 #clear { display: flex; margin: 8px auto 16px; min-width: 120px; }
-.noKanji { height: 120px; }
 .credit { color: var(--sub); font-size: .75rem; margin-top: 32px; }
 .credit a { text-decoration: underline; }
 

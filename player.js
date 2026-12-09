@@ -8,25 +8,50 @@ const player = {
   line: null,       // 지금 소절 { start, end } 또는 WHOLE_SONG
   fresh: true,      // 아직 한 번도 재생하지 않았다
   playing: false,
+  warmed: '',       // 첫 부분을 미리 받은 영상
+  warming: 0,       // 미리 받는 중이면 제한 시간 타이머
   message: '',      // 재생할 수 없을 때 보여줄 말
   onChange() {},    // 상태가 바뀌면 화면 쪽에서 버튼을 고친다
 
   // 공부할 소절을 정한다. 재생은 시작하지 않는다.
   open(videoId, line) {
     if (this.line !== line || this.videoId !== videoId) {
-      this.stop();
+      if (!this.warming) this.stop();
       this.fresh = true;
     }
     this.line = line;
-    if (this.videoId === videoId) return;
+    if (this.videoId !== videoId) this.setVideo(videoId);
+    this.warm();
+  },
+  // 앱을 켤 때 유튜브 플레이어를 미리 불러온다
+  preload(videoId) {
+    if (videoId && !this.videoId) this.setVideo(videoId);
+  },
+  setVideo(videoId) {
     this.videoId = videoId;
     this.message = videoId ? '' : '곡 파일에 유튜브 주소가 없어요.';
     if (!videoId) return;
     if (this.ready) this.yt.cueVideoById(videoId);
     else this.load();
   },
+  // 재생 버튼을 누르기 전에 소리 없이 잠깐 재생했다 멈춰서 영상의 첫 부분을 받아 둔다
+  warm() {
+    if (!this.ready || this.message || this.warmed === this.videoId || document.querySelector('#video').hidden) return;
+    this.warmed = this.videoId;
+    clearTimeout(this.warming);
+    this.warming = setTimeout(() => { this.stop(); this.endWarm(); }, 10000);
+    this.yt.mute();
+    if (this.line.start) this.yt.seekTo(this.line.start, true);
+    this.yt.playVideo();
+  },
+  endWarm() {
+    clearTimeout(this.warming);
+    this.warming = 0;
+    this.yt.unMute();
+  },
   play() {
-    if (!this.ready || !this.canPlay()) return;
+    if (!this.canPlay()) return;
+    if (this.warming) this.endWarm();
     // 곡 전체를 듣다가 멈췄으면 그 자리부터 이어서 듣는다
     if (this.line !== WHOLE_SONG || this.fresh) this.yt.seekTo(this.line.start, true);
     this.fresh = false;
@@ -51,6 +76,7 @@ const player = {
           onReady: () => {
             this.ready = true;
             if (this.yt.getVideoData().video_id !== this.videoId) this.yt.cueVideoById(this.videoId);
+            this.warm();
             this.onChange();
           },
           onStateChange: e => this.changed(e.data),
@@ -74,6 +100,14 @@ const player = {
     document.head.append(s);
   },
   changed(state) {
+    if (this.warming) {
+      if (state === YT.PlayerState.PLAYING) this.yt.pauseVideo();
+      if (state === YT.PlayerState.PAUSED) {
+        this.endWarm();
+        this.yt.seekTo(this.line.start || 0, true);
+      }
+      return;
+    }
     this.playing = state === YT.PlayerState.PLAYING || state === YT.PlayerState.BUFFERING;
     // 영상을 직접 눌러 재생해도 지금 소절에서 시작한다
     if (state === YT.PlayerState.PLAYING && this.canPlay()) {
