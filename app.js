@@ -98,7 +98,7 @@ function studyView(song, i, step, word) {
   const prev = at > 0 ? [i, pages[at - 1], '이전'] : i > 0 ? [i - 1, [1], '이전 소절'] : null;
   const next = at < pages.length - 1 ? [i, pages[at + 1], '다음'] : i < song.lines.length - 1 ? [i + 1, [1], '다음 소절'] : null;
   const skip = step === 1 && i < song.lines.length - 1 ? [i + 1, [1], '다음 소절'] : null; // 단어와 다시 듣기를 건너뛴다
-  const move = (to, look) => `<button class="${look}" data-go="${studyUrl(song, to[0], ...to[1])}">${to[2]}</button>`;
+  const move = (to, look) => `<button class="${look}" data-go="${studyUrl(song, to[0], ...to[1])}">${to[2]}${look === 'main' ? ICON.next : ''}</button>`;
   $('#top').innerHTML = `<a class="back" href="#/${encodeURIComponent(song.file)}">‹ 소절 목록</a>
     <span class="sub">소절 ${i + 1}/${song.lines.length}${step === 2 ? ` · 단어 ${word + 1}/${line.words.length}` : ''}</span>`;
   return `<div class="steps">${[1, 2, 3].map(n => `<button data-go="${studyUrl(song, i, n, 0)}"
@@ -116,10 +116,16 @@ function wordHtml(w) {
     ${w.kanji.length ? `<div class="chars">${w.kanji.map((k, n) => `<button data-char="${esc(k.char)}" aria-pressed="${!n}"><b lang="ja">${esc(k.char)}</b>${esc(k.hun)}</button>`).join('')}</div>
       <div id="pad"></div><p id="padNote" class="warn" role="status"></p><button id="clear">지우기</button>` : ''}`;
 }
+const ICON = {
+  play: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>',
+  pause: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>',
+  next: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>',
+};
 function updatePlay() {
   const btn = $('#play');
   if (!btn) return;
-  btn.textContent = !player.ready && !player.message ? '불러오는 중' : player.playing ? '멈춤' : player.line === WHOLE_SONG ? '노래 듣기' : '소절 듣기';
+  btn.innerHTML = !player.ready && !player.message ? '불러오는 중'
+    : player.playing ? ICON.pause + '멈춤' : ICON.play + (player.line === WHOLE_SONG ? '노래 듣기' : '소절 듣기');
   btn.disabled = !player.canPlay();
   $('#message').textContent = player.message || (player.line.end > player.line.start ? '' : '곡 파일에 소절 시간이 없거나 잘못됐어요.');
 }
@@ -154,7 +160,9 @@ setInterval(() => {
   // 직접 스크롤하면 3초 동안은 따라가지 않는다
   if (lit.length && player.playing && key !== followed && Date.now() - handScroll > 3000) {
     followed = key;
-    centerLine($('#line' + lit[0]), 'smooth');
+    // 겹치면 가장 나중에 시작한 소절로 간다
+    const newest = lit.reduce((a, b) => (listSong.lines[b].start >= listSong.lines[a].start ? b : a));
+    centerLine($('#line' + newest), 'smooth');
   }
 }, 100);
 for (const type of ['touchmove', 'wheel']) {

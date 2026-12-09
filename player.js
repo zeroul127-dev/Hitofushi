@@ -101,6 +101,7 @@ const player = {
   },
   changed(state) {
     if (this.warming) {
+      if (state === YT.PlayerState.CUED) this.yt.playVideo(); // 영상을 바꾸는 중에 보낸 재생은 무시되므로 다시 보낸다
       if (state === YT.PlayerState.PLAYING) this.yt.pauseVideo();
       if (state === YT.PlayerState.PAUSED) {
         this.endWarm();

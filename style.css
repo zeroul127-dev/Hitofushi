@@ -2,7 +2,7 @@
   color-scheme: dark;
   --bg: #0b0b0b; --line: #262626; --text: #fff; --sub: #aaa; --warn: #ffb74d;
 }
-* { box-sizing: border-box; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 body {
   margin: 0; background: var(--bg); color: var(--text);
   font: 16px/1.5 system-ui, "Noto Sans KR", sans-serif; overflow-wrap: anywhere;
@@ -16,7 +16,9 @@ a { color: inherit; text-decoration: none; }
 
 .sub { color: var(--sub); font-size: .9rem; }
 .back { display: inline-block; padding: 10px 10px 10px 0; color: var(--sub); }
-.item { display: block; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.back:active { color: var(--text); }
+.item { display: block; padding: 14px 0; border-bottom: 1px solid var(--line); transition: background .08s; }
+.item:active { background: #181818; }
 .song { display: flex; gap: 14px; align-items: center; }
 .cover { flex: none; width: 56px; height: 56px; border-radius: 4px; overflow: hidden; background: #1f1f1f; }
 .cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -35,15 +37,19 @@ a { color: inherit; text-decoration: none; }
 #video { max-width: 640px; margin: 0 auto; aspect-ratio: 16 / 9; min-height: 200px; background: #000; }
 #video[hidden] { display: none; }
 #video iframe { display: block; width: 100%; height: 100%; border: 0; }
+/* 버튼: 얇은 테두리. 가장 중요한 버튼만 흰색으로 채운다. 누르는 동안 살짝 작아진다. */
 button, .button {
-  font: inherit; color: var(--text); background: #1f1f1f; border: 0; border-radius: 24px;
-  min-height: 48px; padding: 10px 20px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  font: inherit; color: var(--text); background: transparent; border: 0; border-radius: 24px; box-shadow: inset 0 0 0 1px #3d3d3d;
+  min-height: 48px; padding: 10px 20px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  transition: transform .08s, background .08s, box-shadow .08s;
 }
+:is(button, .button):active:not(:disabled) { transform: scale(.96); background: rgba(255, 255, 255, .12); box-shadow: inset 0 0 0 1px #6a6a6a; }
 button:disabled { opacity: .4; cursor: default; }
-.main { background: #fff; color: #000; font-weight: 600; }
-.steps { display: flex; border-bottom: 1px solid var(--line); }
-.steps button { flex: 1; background: none; border-radius: 0; padding: 10px 4px; color: var(--sub); }
-.steps [aria-current] { color: var(--text); font-weight: 600; box-shadow: inset 0 -2px var(--text); }
+.main, .chars [aria-pressed=true], .steps [aria-current] { background: #fff; color: #000; font-weight: 600; box-shadow: none; }
+:is(.main, .chars [aria-pressed=true], .steps [aria-current]):active:not(:disabled) { background: #cfcfcf; box-shadow: none; }
+.icon { width: 16px; height: 16px; flex: none; fill: currentColor; }
+.steps { display: flex; gap: 6px; padding-top: 8px; }
+.steps button { flex: 1; min-height: 36px; padding: 4px; border-radius: 18px; box-shadow: none; color: var(--sub); }
 .study { text-align: center; padding: 24px 0; min-height: 190px; }
 .study .ja { font-size: 1.8rem; }
 .study .ko { font-size: 1.15rem; margin-top: 8px; }
@@ -76,7 +82,6 @@ main:has(.moves) { padding-bottom: 80px; }
 .chars { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 12px; }
 .chars button { min-height: 44px; padding: 4px 14px; gap: 8px; }
 .chars b { font-size: 1.25rem; }
-.chars [aria-pressed=true] { background: #fff; color: #000; }
 #pad {
   position: relative; width: min(100%, 360px, max(240px, 100dvh - 450px)); aspect-ratio: 1; margin: 0 auto;
   background: #181818; border: 1px solid #3a3a3a; border-radius: 12px; overflow: hidden;
