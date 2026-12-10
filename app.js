@@ -103,10 +103,12 @@ function studyView(song, i, step) {
   const move = (to, look) => `<button class="${look}" data-go="${studyUrl(song, to[0], to[1])}">${to[2]}${look === 'main' ? ICON.next : ''}</button>`;
   $('#top').innerHTML = `<a class="back" href="#/${encodeURIComponent(song.file)}">‹ 소절 목록</a>
     <span class="sub">소절 ${i + 1}/${song.lines.length}</span>`;
-  return `<div class="steps">${[1, 2, 3].map(n => `<button data-go="${studyUrl(song, i, n)}"
-      ${steps.includes(n) ? '' : 'disabled'} ${n === step ? 'aria-current="step"' : ''}>${STEPS[n]}</button>`).join('')}</div>
-    ${step === 2 ? `<div class="study small"><div class="ja" lang="ja">${lyricHtml(line)}</div></div><div id="words">${wordsHtml(line)}</div>` : listenHtml(line, step)}
-    <div class="moves"><div>${prev ? move(prev, '') : '<span></span>'}${skip ? move(skip, '') : ''}</div>${next ? move(next, 'main') : `<a class="main button up" href="#/${encodeURIComponent(song.file)}">소절 목록</a>`}</div>`;
+  const tabs = `<div class="steps">${[1, 2, 3].map(n => `<button data-go="${studyUrl(song, i, n)}"
+      ${steps.includes(n) ? '' : 'disabled'} ${n === step ? 'aria-current="step"' : ''}>${STEPS[n]}</button>`).join('')}</div>`;
+  // 단어 단계에서는 탭과 소절 가사를 위에 고정하고 단어만 스크롤한다
+  return (step === 2 ? `<div class="wordhead">${tabs}<div class="study small"><div class="ja" lang="ja">${lyricHtml(line)}</div></div></div>
+      <div id="words">${wordsHtml(line)}</div>` : tabs + listenHtml(line, step))
+    + `<div class="moves"><div>${prev ? move(prev, '') : '<span></span>'}${skip ? move(skip, '') : ''}</div>${next ? move(next, 'main') : `<a class="main button up" href="#/${encodeURIComponent(song.file)}">소절 목록</a>`}</div>`;
 }
 function listenHtml(line, step) {
   return `<div class="study"><div class="ja" lang="ja">${lyricHtml(line)}</div>${step === 1 ? `<div class="ko">${esc(line.ko)}</div>` : ''}</div>
@@ -207,6 +209,7 @@ function render() {
   litKey = followed = '';
   app.classList.remove('lit');
   document.body.classList.toggle('listing', !!song && !studying);
+  document.body.classList.toggle('wording', studying && +step === 2);
   if (!timing) player.setRate(1);
   $('#top').innerHTML = '';
   if (!listening) player.stop();

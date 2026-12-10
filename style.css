@@ -100,7 +100,11 @@ select {
 main:has(.moves) { padding-bottom: 80px; }
 
 /* 단어와 한자 */
-.study.small { padding: 12px 0 4px; min-height: 0; }
+/* 단어 단계: 위쪽 줄, 탭, 소절 가사를 위에 고정한다 */
+.wording #top { position: sticky; top: 0; z-index: 2; height: 44px; background: var(--bg); }
+.wordhead { position: sticky; top: 44px; z-index: 2; margin: 0 -16px; padding: 0 16px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.wordhead + #words > .word:first-child { border-top: 0; margin-top: 0; }
+.study.small { padding: 8px 0 6px; min-height: 0; }
 .study.small .ja { font-size: 1.35rem; }
 .word { padding: 20px 0 4px; border-top: 1px solid var(--line); margin-top: 12px; }
 .word > .ja { font-size: 2.2rem; line-height: 1.7; }
