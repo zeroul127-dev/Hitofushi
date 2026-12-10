@@ -65,7 +65,9 @@ function songListView() {
       ${s.problems.length ? `<div class="warn">고칠 점 ${s.problems.length}개</div>` : ''}</div></a>`).join('')
       || `<p class="sub">${ON_PC ? 'songs 폴더' : '곡 저장소'}에 곡 파일(.txt)을 넣어주세요.</p>`)
     + (ON_PC ? '' : `<p class="setup"><a class="button" href="#/setup">곡 저장소 ${library.link ? '설정' : '연결'}</a></p>`)
-    + '<p class="credit">획순 자료: <a href="http://kanjivg.tagaini.net">KanjiVG</a> (Ulrich Apel, CC BY-SA 3.0)</p>';
+    + `<p class="credit">한자 자료: 常用漢字表 · <a href="https://www.edrdg.org/wiki/index.php/KANJIDIC_Project">KANJIDIC2</a> (EDRDG, CC BY-SA 4.0)
+      · <a href="http://kanjivg.tagaini.net">KanjiVG</a> (Ulrich Apel, CC BY-SA 3.0) · <a href="https://github.com/libhangul/libhangul">libhangul</a> (Choe Hwanjin, BSD)
+      · <a href="https://www.unicode.org/charts/unihan.html">Unihan</a> (Unicode)</p>`;
 }
 function setupView() {
   const link = library.link, owner = location.hostname.split('.')[0];
@@ -89,33 +91,26 @@ function lineListView(song) {
 
 /* ---------- 소절 공부 ---------- */
 const STEPS = { 1: '듣기', 2: '단어', 3: '다시 듣기' };
-const studyUrl = (song, i, step, word) => `#/${encodeURIComponent(song.file)}/${i}/${step}${step === 2 ? '/' + word : ''}`;
-// 한 소절에서 차례로 넘기는 화면들: [단계, 단어 순서]
-const pagesOf = line => [[1], ...line.words.map((w, n) => [2, n]), [3]];
+const studyUrl = (song, i, step) => `#/${encodeURIComponent(song.file)}/${i}/${step}`;
+// 한 소절에서 차례로 넘기는 단계. 단어가 없는 소절은 단어 단계를 건너뛴다.
+const stepsOf = line => (line.words.length ? [1, 2, 3] : [1, 3]);
 
-function studyView(song, i, step, word) {
-  const line = song.lines[i], pages = pagesOf(line);
-  const at = pages.findIndex(p => p[0] === step && (step !== 2 || p[1] === word));
-  const prev = at > 0 ? [i, pages[at - 1], '이전'] : i > 0 ? [i - 1, [1], '이전 소절'] : null;
-  const next = at < pages.length - 1 ? [i, pages[at + 1], '다음'] : i < song.lines.length - 1 ? [i + 1, [1], '다음 소절'] : null;
-  const skip = step === 1 && i < song.lines.length - 1 ? [i + 1, [1], '다음 소절'] : null; // 단어와 다시 듣기를 건너뛴다
-  const move = (to, look) => `<button class="${look}" data-go="${studyUrl(song, to[0], ...to[1])}">${to[2]}${look === 'main' ? ICON.next : ''}</button>`;
+function studyView(song, i, step) {
+  const line = song.lines[i], steps = stepsOf(line), at = steps.indexOf(step);
+  const prev = at > 0 ? [i, steps[at - 1], '이전'] : i > 0 ? [i - 1, 1, '이전 소절'] : null;
+  const next = at < steps.length - 1 ? [i, steps[at + 1], '다음'] : i < song.lines.length - 1 ? [i + 1, 1, '다음 소절'] : null;
+  const skip = step === 1 && i < song.lines.length - 1 ? [i + 1, 1, '다음 소절'] : null; // 단어와 다시 듣기를 건너뛴다
+  const move = (to, look) => `<button class="${look}" data-go="${studyUrl(song, to[0], to[1])}">${to[2]}${look === 'main' ? ICON.next : ''}</button>`;
   $('#top').innerHTML = `<a class="back" href="#/${encodeURIComponent(song.file)}">‹ 소절 목록</a>
-    <span class="sub">소절 ${i + 1}/${song.lines.length}${step === 2 ? ` · 단어 ${word + 1}/${line.words.length}` : ''}</span>`;
-  return `<div class="steps">${[1, 2, 3].map(n => `<button data-go="${studyUrl(song, i, n, 0)}"
-      ${n === 2 && !line.words.length ? 'disabled' : ''} ${n === step ? 'aria-current="step"' : ''}>${STEPS[n]}</button>`).join('')}</div>
-    ${step === 2 ? wordHtml(line.words[word]) : listenHtml(line, step)}
+    <span class="sub">소절 ${i + 1}/${song.lines.length}</span>`;
+  return `<div class="steps">${[1, 2, 3].map(n => `<button data-go="${studyUrl(song, i, n)}"
+      ${steps.includes(n) ? '' : 'disabled'} ${n === step ? 'aria-current="step"' : ''}>${STEPS[n]}</button>`).join('')}</div>
+    ${step === 2 ? `<div class="study small"><div class="ja" lang="ja">${lyricHtml(line)}</div></div><div id="words">${wordsHtml(line)}</div>` : listenHtml(line, step)}
     <div class="moves"><div>${prev ? move(prev, '') : '<span></span>'}${skip ? move(skip, '') : ''}</div>${next ? move(next, 'main') : `<a class="main button up" href="#/${encodeURIComponent(song.file)}">소절 목록</a>`}</div>`;
 }
 function listenHtml(line, step) {
   return `<div class="study"><div class="ja" lang="ja">${lyricHtml(line)}</div>${step === 1 ? `<div class="ko">${esc(line.ko)}</div>` : ''}</div>
     ${PLAY_HTML}`;
-}
-function wordHtml(w) {
-  return `<div class="word"><div class="ja" lang="ja">${rubyHtml(w.text, w.reading)}</div>
-      <div class="meaning">${w.base === w.text ? '' : `<span class="ja" lang="ja">${rubyHtml(w.base, w.baseReading)}</span>`}<span>${esc(w.meaning)}</span></div></div>
-    ${w.kanji.length ? `<div class="chars">${w.kanji.map((k, n) => `<button data-char="${esc(k.char)}" aria-pressed="${!n}"><b lang="ja">${esc(k.char)}</b>${esc(k.hun)}</button>`).join('')}</div>
-      <div id="pad"></div><p id="padNote" class="warn" role="status"></p><button id="clear">지우기</button>` : ''}`;
 }
 const ICON = {
   play: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>',
@@ -197,9 +192,9 @@ function render() {
   if (!history.state) history.replaceState({ from: shown }, ''); // 새로 들어온 화면
   shown = url;
   goingUp = false;
-  const [file, i, step, word] = location.hash.slice(2).split('/').map(decodeURIComponent);
+  const [file, i, step] = location.hash.slice(2).split('/').map(decodeURIComponent);
   const song = songs.find(s => s.file === file), line = song && song.lines[i];
-  const studying = !!line && pagesOf(line).some(p => p[0] === +step && (p[0] !== 2 || p[1] === +word));
+  const studying = !!line && stepsOf(line).includes(+step);
   const listening = !!song && (!studying || +step !== 2); // 소절 목록에서는 곡 전체를 듣는다
   // 숨기는 영상이 포커스를 쥐고 있으면 폰에서 다음 터치가 먹히지 않을 수 있어서 앱 화면으로 되돌린다
   if (!listening && $('#video').contains(document.activeElement)) {
@@ -221,9 +216,12 @@ function render() {
     player.preload(songs.find(s => s.videoId)?.videoId);
   }
   if (studying) {
-    app.innerHTML = studyView(song, +i, +step, +word);
+    app.innerHTML = studyView(song, +i, +step);
     lastLine = line;
-    if ($('#pad')) openPad($('#pad'), line.words[word].kanji[0].char);
+    // 한자 풀이 자료는 처음 단어 화면을 열 때 받는다
+    if (+step === 2 && !kanjiData) loadKanji().then(() => {
+      if ($('#words') && shown === url) $('#words').innerHTML = wordsHtml(line);
+    }, () => {});
   } else {
     app.innerHTML = timing ? timesView(song) : song ? lineListView(song) : file === 'setup' && !ON_PC ? setupView() : songListView();
     if (!song) lastLine = null;
@@ -245,17 +243,13 @@ document.addEventListener('click', e => {
   }
   if (!btn) return;
   if (btn.id === 'play') player.playing ? player.stop() : player.play();
-  else if (btn.id === 'clear') clearPad($('#pad'));
   else if (btn.id === 'disconnect') {
     if (!confirm('연결을 끊을까요? 이 기기에 받아 둔 곡과 토큰이 지워져요. 저장소의 곡은 그대로예요.')) return;
     library.disconnect();
     notice = '';
     loadSongs().finally(() => goUp('#/'));
   }
-  else if (btn.dataset.char) {
-    document.querySelectorAll('[data-char][aria-pressed]').forEach(b => b.setAttribute('aria-pressed', b === btn));
-    openPad($('#pad'), btn.dataset.char);
-  } else if (btn.dataset.go) goSame(btn.dataset.go);
+  else if (btn.dataset.go) goSame(btn.dataset.go);
 });
 
 document.addEventListener('submit', async e => {

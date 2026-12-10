@@ -47,8 +47,8 @@ button, .button {
 }
 :is(button, .button):active:not(:disabled) { transform: scale(.96); background: rgba(255, 255, 255, .12); box-shadow: inset 0 0 0 1px #6a6a6a; }
 button:disabled { opacity: .4; cursor: default; }
-.main, .chars [aria-pressed=true], .steps [aria-current] { background: #fff; color: #000; font-weight: 600; box-shadow: none; }
-:is(.main, .chars [aria-pressed=true], .steps [aria-current]):active:not(:disabled) { background: #cfcfcf; box-shadow: none; }
+.main, .steps [aria-current] { background: #fff; color: #000; font-weight: 600; box-shadow: none; }
+:is(.main, .steps [aria-current]):active:not(:disabled) { background: #cfcfcf; box-shadow: none; }
 .icon { width: 16px; height: 16px; flex: none; fill: currentColor; }
 .steps { display: flex; gap: 6px; padding-top: 8px; }
 .steps button { flex: 1; min-height: 36px; padding: 4px; border-radius: 18px; box-shadow: none; color: var(--sub); }
@@ -99,28 +99,37 @@ select {
 .moves > div > * { flex: 1; min-width: 0; padding: 10px 0; white-space: nowrap; }
 main:has(.moves) { padding-bottom: 80px; }
 
-/* 단어와 한자 쓰기 */
-.word { text-align: center; padding: 8px 0; }
-.word > .ja { font-size: 2.6rem; line-height: 1.7; }
-.meaning { display: flex; gap: 12px; justify-content: center; align-items: baseline; flex-wrap: wrap; font-size: 1.15rem; }
-.meaning .ja { font-size: 1.25rem; line-height: 1.8; color: var(--sub); }
-.chars { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 12px; }
-.chars button { min-height: 44px; padding: 4px 14px; gap: 8px; }
-.chars b { font-size: 1.25rem; }
-#pad {
-  position: relative; width: min(100%, 360px, max(240px, 100dvh - 450px)); aspect-ratio: 1; margin: 0 auto;
-  background: #181818; border: 1px solid #3a3a3a; border-radius: 12px; overflow: hidden;
+/* 단어와 한자 */
+.study.small { padding: 12px 0 4px; min-height: 0; }
+.study.small .ja { font-size: 1.35rem; }
+.word { padding: 20px 0 4px; border-top: 1px solid var(--line); margin-top: 12px; }
+.word > .ja { font-size: 2.2rem; line-height: 1.7; }
+.meaning { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; font-size: 1.15rem; margin-bottom: 8px; }
+.meaning .ja { font-size: 1.2rem; line-height: 1.8; color: var(--sub); }
+.kanji {
+  position: relative; display: flex; gap: 14px; align-items: flex-start; margin: 10px 0; padding: 14px;
+  background: #161616; border-radius: 12px; box-shadow: inset 0 0 0 1px #2a2a2a;
 }
-#pad .guide, #pad svg, #pad canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-#pad canvas { touch-action: none; cursor: crosshair; }
-#pad path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-#pad .faint { stroke: #444; stroke-width: 5; }
-#pad .way { stroke: #58b0ff; stroke-width: .7; }
-#pad marker path { fill: #58b0ff; }
-#pad .no { font: 600 7px system-ui, sans-serif; fill: #ffb74d; }
-#pad .glyph { font-size: 90px; fill: #444; text-anchor: middle; dominant-baseline: central; }
-#padNote { text-align: center; margin: 4px 0; }
-#clear { display: flex; margin: 8px auto 16px; min-width: 120px; }
+.kanji .glyph {
+  flex: none; width: 64px; height: 64px; display: grid; place-items: center; font-size: 2.6rem; line-height: 1;
+  background: #0b0b0b; border-radius: 10px; box-shadow: inset 0 0 0 1px #333;
+}
+.kanji .info { flex: 1; min-width: 0; padding-right: 28px; }
+.kanji .hun { font-size: 1.15rem; font-weight: 700; margin-bottom: 4px; }
+.kanji dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; margin: 0; }
+.kanji dt { color: var(--sub); font-size: .85rem; font-weight: 600; line-height: 1.9; }
+.kanji dd { margin: 0; font-size: 1.02rem; line-height: 1.75; }
+.kanji dd:nth-of-type(n+3) { color: #cfcfcf; font-size: .95rem; }
+.kanji small { color: var(--sub); font-size: .75rem; }
+.kanji dd span, .kanji mark, .kanji small { white-space: nowrap; }
+.kanji mark { background: #fff; color: #000; border-radius: 4px; padding: 0 4px; font-weight: 600; }
+.kanji .dict {
+  position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; display: grid; place-items: center;
+  border-radius: 50%; color: var(--sub); box-shadow: inset 0 0 0 1px #3d3d3d;
+}
+.kanji .dict:active { color: var(--text); background: #2a2a2a; }
+.again { margin: 4px 0 8px; }
+.again span { color: var(--text); font-size: 1.15rem; letter-spacing: .2em; }
 .credit { color: var(--sub); font-size: .75rem; margin-top: 32px; }
 .credit a { text-decoration: underline; }
 
