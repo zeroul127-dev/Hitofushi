@@ -215,6 +215,11 @@ function render() {
   if (!timing) player.setRate(1);
   $('#top').innerHTML = '';
   if (!listening) player.stop();
+  // 곡 목록으로 나오면 영상을 없애고 새로 미리 받아 둔다 (player.unload 설명 참고)
+  if (!song && player.yt) {
+    player.unload();
+    player.preload(songs.find(s => s.videoId)?.videoId);
+  }
   if (studying) {
     app.innerHTML = studyView(song, +i, +step, +word);
     lastLine = line;

@@ -77,28 +77,22 @@ const player = {
     return this.ready && !this.message && !!this.line && this.line.start !== null && this.line.end > this.line.start;
   },
 
+  // 곡 목록으로 돌아갈 때 영상을 통째로 없앤다.
+  // 폰의 Chrome은 숨긴 영상이 있던 자리의 터치를 계속 영상 쪽으로 보내서, 그 자리의 곡이 눌리지 않는다.
+  unload() {
+    if (!this.yt) return;
+    clearTimeout(this.warming);
+    this.warming = 0;
+    this.yt.destroy();
+    document.querySelector('#video').innerHTML = '<div id="yt"></div>';
+    Object.assign(this, { yt: null, ready: false, videoId: '', line: null, fresh: true, playing: false, warmed: '', message: '' });
+  },
+
   load() {
+    if (window.YT && YT.Player) return this.create();
     if (document.querySelector('#yt-api')) return;
     window.onYouTubeIframeAPIReady = () => {
-      this.yt = new YT.Player('yt', {
-        videoId: this.videoId,
-        width: '100%',
-        height: '100%',
-        playerVars: { playsinline: 1, rel: 0 },
-        events: {
-          onReady: () => {
-            this.ready = true;
-            if (this.yt.getVideoData().video_id !== this.videoId) this.yt.cueVideoById(this.videoId);
-            this.warm();
-            this.onChange();
-          },
-          onStateChange: e => this.changed(e.data),
-          onError: e => {
-            this.message = [101, 150].includes(e.data) ? '앱 안에서 재생이 막힌 곡이에요.' : `유튜브에서 재생하지 못했어요. (오류 ${e.data})`;
-            this.onChange();
-          },
-        },
-      });
+      this.create();
       setInterval(() => this.watch(), 50);
     };
     const s = document.createElement('script');
@@ -111,6 +105,30 @@ const player = {
       this.onChange();
     };
     document.head.append(s);
+  },
+  create() {
+    if (this.yt) return;
+    const yt = this.yt = new YT.Player('yt', {
+      videoId: this.videoId,
+      width: '100%',
+      height: '100%',
+      playerVars: { playsinline: 1, rel: 0 },
+      events: {
+        onReady: () => {
+          if (this.yt !== yt) return; // 그새 없앤 영상
+          this.ready = true;
+          if (yt.getVideoData().video_id !== this.videoId) yt.cueVideoById(this.videoId);
+          this.warm();
+          this.onChange();
+        },
+        onStateChange: e => { if (this.yt === yt && this.ready) this.changed(e.data); },
+        onError: e => {
+          if (this.yt !== yt) return;
+          this.message = [101, 150].includes(e.data) ? '앱 안에서 재생이 막힌 곡이에요.' : `유튜브에서 재생하지 못했어요. (오류 ${e.data})`;
+          this.onChange();
+        },
+      },
+    });
   },
   changed(state) {
     if (this.warming) {
