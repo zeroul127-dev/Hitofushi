@@ -46,7 +46,7 @@ function divideReading(chars, reading, first, last) {
         if (!stem) continue;
         for (const s of soundsOf(r, !(first && i === 0), !(last && i === chars.length - 1)))
           if (rest.startsWith(s)) {
-            result[i] = { kind, stem, extra: extra ? r : '' };
+            result[i] = { kind, stem, extra: extra ? r : '', taken: s.length > stem.length && s.startsWith(stem) ? s.slice(stem.length) : '' };
             if (walk(i + 1, rest.slice(s.length))) return true;
           }
       }
@@ -82,12 +82,23 @@ function usedReadings(w) {
 
 /* ---------- 카드 ---------- */
 const kunText = r => r.replace(/-/g, '').replace(/\.(.+)$/, '($1)');
-// 단어에 쓰인 읽기를 표시한다. 같은 읽기가 여럿이면 送り仮名가 단어와 가장 많이 겹치는 것만 (開けて: あ(く) 말고 あ(ける))
+// 동사의 끝 글자가 い단으로 바뀐 모양 (分かる → 分かり, 痛む → 痛み)
+const I_ROW = { う: 'い', く: 'き', ぐ: 'ぎ', す: 'し', つ: 'ち', ぬ: 'に', ぶ: 'び', む: 'み', る: 'り' };
+// 단어에 쓰인 읽기를 표시한다. 같은 읽기가 여럿이면 送り仮名가 단어와 가장 잘 맞는 하나만 고른다.
+//  기본형 뒤와 똑같은 것 (合わない → 合う: あ(う)) > 활용한 모양이 맞는 것 (分かり: わ(かる)) > 많이 겹치는 것 (開けて: あ(ける))
+//  그래도 같으면 사전에서 먼저 나오는 것 (大通り: おお)
 function markUsed(list, used) {
   const same = (a, b) => { let k = 0; while (k < a.length && a[k] === b[k]) k++; return k; };
-  const fit = list.map(r => (stemOf(r) === used.stem ? Math.max(...used.after.map(a => same(toHiragana(r.split('.')[1] || ''), a))) : -1));
-  const best = Math.max(...fit);
-  return fit.map(f => f >= 0 && f === best);
+  const score = (okuri, after) => {
+    if (okuri && after === okuri) return 100;
+    const stem = I_ROW[okuri.slice(-1)] ? okuri.slice(0, -1) + I_ROW[okuri.slice(-1)] : '';
+    if (stem && after.startsWith(stem)) return 50 + stem.length;
+    return same(okuri, after);
+  };
+  const fit = list.map(r => (stemOf(r) === used.stem
+    ? Math.max(...used.after.map(a => score(toHiragana(r.split('.')[1] || ''), used.taken + a))) : -1));
+  const best = fit.indexOf(Math.max(...fit));
+  return fit.map((f, i) => f >= 0 && i === best);
 }
 function readingsHtml(list, more, kind, used, toText) {
   const show = r => `<span lang="ja">${esc(toText(r))}</span>`;
