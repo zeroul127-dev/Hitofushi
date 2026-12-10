@@ -63,6 +63,11 @@ button:disabled { opacity: .4; cursor: default; }
   margin: 0 -16px; padding: 8px 16px 0; background: var(--bg); border-bottom: 1px solid var(--line);
 }
 .playbar #message { min-height: 0; margin: 4px 0; }
+/* 소절 카드 오른쪽 아래의 "이 소절부터 듣기" 버튼. 글자가 버튼 밑으로 들어가지 않게 카드 오른쪽을 비워 둔다. */
+.linebox { position: relative; }
+.linebox .line { padding-right: 52px; }
+.from { position: absolute; right: 0; bottom: 10px; min-height: 40px; width: 40px; padding: 0; border-radius: 50%; }
+.from .icon { width: 14px; height: 14px; }
 .lit .line { opacity: .4; }
 .lit .line.now { opacity: 1; }
 #play { display: flex; margin: 0 auto; min-width: 160px; }

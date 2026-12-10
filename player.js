@@ -57,6 +57,14 @@ const player = {
     this.fresh = false;
     this.yt.playVideo();
   },
+  // 소절 목록에서 고른 소절부터 곡 끝까지 이어서 듣는다
+  playFrom(time) {
+    if (this.line !== WHOLE_SONG || !this.canPlay()) return;
+    if (this.warming) this.endWarm();
+    this.fresh = false;
+    this.yt.seekTo(time, true);
+    this.yt.playVideo();
+  },
   stop() {
     if (this.ready) this.yt.pauseVideo();
   },

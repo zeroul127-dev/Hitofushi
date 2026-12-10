@@ -85,8 +85,9 @@ function lineListView(song) {
     <div class="playbar"><div class="row"><button id="play"></button><a class="button" href="#/${encodeURIComponent(song.file)}/times">시간 찍기</a></div>
       <p id="message" class="warn" role="status"></p></div>
     ${song.problems.length ? `<div class="problems"><b>곡 파일에서 고칠 점</b><ul>${song.problems.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>` : ''}
-    ${song.lines.map((l, i) => `<a class="item line" id="line${i}" href="${studyUrl(song, i, 1)}"><div class="sub">${time(l.start)}</div>
-      <div class="ja" lang="ja">${lyricHtml(l)}</div><div class="ko">${esc(l.ko)}</div></a>`).join('')}`;
+    ${song.lines.map((l, i) => `<div class="linebox"><a class="item line" id="line${i}" href="${studyUrl(song, i, 1)}"><div class="sub">${time(l.start)}</div>
+      <div class="ja" lang="ja">${lyricHtml(l)}</div><div class="ko">${esc(l.ko)}</div></a>
+      ${l.start === null ? '' : `<button class="from" data-from="${l.start}" aria-label="이 소절부터 듣기">${ICON.play}</button>`}</div>`).join('')}`;
 }
 
 /* ---------- 소절 공부 ---------- */
@@ -246,6 +247,11 @@ document.addEventListener('click', e => {
   }
   if (!btn) return;
   if (btn.id === 'play') player.playing ? player.stop() : player.play();
+  else if (btn.dataset.from) {
+    handScroll = 0; // 방금 스크롤했어도 바로 따라간다
+    followed = '';
+    player.playFrom(+btn.dataset.from);
+  }
   else if (btn.id === 'disconnect') {
     if (!confirm('연결을 끊을까요? 이 기기에 받아 둔 곡과 토큰이 지워져요. 저장소의 곡은 그대로예요.')) return;
     library.disconnect();
