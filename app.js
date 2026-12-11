@@ -112,7 +112,8 @@ function studyView(song, i, step) {
     + `<div class="moves"><div>${prev ? move(prev, '') : '<span></span>'}${skip ? move(skip, '') : ''}</div>${next ? move(next, 'main') : `<a class="main button up" href="#/${encodeURIComponent(song.file)}">소절 목록</a>`}</div>`;
 }
 function listenHtml(line, step) {
-  return `<div class="study"><div class="ja" lang="ja">${lyricHtml(line)}</div>${step === 1 ? `<div class="ko">${esc(line.ko)}</div>` : ''}</div>
+  // 다시 듣기에서는 후리가나를 빼서 한자를 읽을 수 있는지 스스로 확인한다
+  return `<div class="study"><div class="ja" lang="ja">${step === 3 ? esc(line.ja) : lyricHtml(line)}</div>${step === 1 ? `<div class="ko">${esc(line.ko)}</div>` : ''}</div>
     ${PLAY_HTML}`;
 }
 const ICON = {
