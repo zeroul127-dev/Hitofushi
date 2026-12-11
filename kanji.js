@@ -79,6 +79,20 @@ function usedReadings(w) {
   });
   return used;
 }
+// 한자별로 나눌 수 없고 통째로 읽는 부분을 찾는다 (今日 → きょう). 사전에 없는 한자가 섞였으면 알 수 없으므로 뺀다.
+function wholeReadings(w) {
+  if (!kanjiData) return [];
+  const pieces = splitReading(w.text, w.reading);
+  return pieces.filter((p, n) => {
+    const chars = [...p.text];
+    return p.reading && chars.length > 1 && chars.every(c => isKanji(c) && (c === '々' || kanjiData[c]))
+      && !divideReading(chars, toHiragana(p.reading), n === 0, n === pieces.length - 1);
+  });
+}
+function wholeHtml({ text, reading }) {
+  const count = ['', '', '두', '세', '네'][[...text].length];
+  return `<p class="whole sub"><span lang="ja">${esc(text)}</span>: ${count ? count + ' 글자를' : '글자들을'} 묶어서 <span lang="ja">${esc(reading)}</span>${/[んン]$/.test(reading) ? '으로' : '로'} 읽어요.</p>`;
+}
 
 /* ---------- 카드 ---------- */
 const kunText = r => r.replace(/-/g, '').replace(/\.(.+)$/, '($1)');
@@ -150,6 +164,7 @@ function wordsHtml(line) {
     return `<section class="word">
       <div class="ja" lang="ja">${rubyHtml(w.text, w.reading)}</div>
       <div class="meaning">${w.base === w.text ? '' : `<span class="ja" lang="ja">→ ${rubyHtml(w.base, w.baseReading)}</span>`}<span>${esc(w.meaning)}</span></div>
+      ${wholeReadings(w).map(wholeHtml).join('')}
       ${cards.join('')}
       ${again.length ? `<p class="again sub">앞에 나온 한자: <span lang="ja">${again.map(esc).join(' ')}</span></p>` : ''}
     </section>`;

@@ -137,6 +137,8 @@ main:has(.moves) { padding-bottom: 80px; }
   border-radius: 50%; color: var(--sub); box-shadow: inset 0 0 0 1px #3d3d3d;
 }
 .kanji .dict:active { color: var(--text); background: #2a2a2a; }
+.whole { margin: 0 0 12px; }
+.whole span { color: var(--text); }
 .again { margin: 4px 0 8px; }
 .again span { color: var(--text); font-size: 1.15rem; letter-spacing: .2em; }
 .credit { color: var(--sub); font-size: .75rem; margin-top: 32px; }
