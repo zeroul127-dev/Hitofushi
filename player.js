@@ -65,6 +65,17 @@ const player = {
     this.yt.seekTo(time, true);
     this.yt.playVideo();
   },
+  // 시간 찍기에서 찍은 구간 하나를 들어본다. 끝에서 멈춘다.
+  hear(start, end) {
+    if (!this.ready || this.message) return;
+    if (this.warming) this.endWarm();
+    this.line = { start, end };
+    this.fresh = false;
+    this.setRate(1);
+    this.yt.seekTo(start, true);
+    this.yt.playVideo();
+    this.onChange();
+  },
   stop() {
     if (this.ready) this.yt.pauseVideo();
   },

@@ -62,21 +62,39 @@ function updateTimes(song) {
   $('#tapList').innerHTML = song.lines.map((l, i) => {
     const x = times.get(i), now = x ? (x.end === null ? `${clock(x.start)} - ?` : `${clock(x.start)} - ${clock(x.end)}`) : '';
     const old = l.start === null ? '시간 없음' : `${clock(l.start)} - ${clock(l.end)}`;
+    const n = i - t.from; // 이 소절이 시작할 때 누른 기록의 순서
+    const nudge = (k, name) => `<span class="nudge">${name} <button data-nudge="${k},-1" aria-label="${i + 1}번 소절 ${name} 0.1초 앞으로">−0.1</button><button data-nudge="${k},1" aria-label="${i + 1}번 소절 ${name} 0.1초 뒤로">+0.1</button></span>`;
     return `<li class="${i === at ? 'next' : x ? 'done' : ''}"><span class="ja" lang="ja">${esc(l.ja)}</span>
-      <span class="when">${x ? `<b>${now}</b> <s>${old}</s>` : old}</span></li>`;
+      <div class="row"><span class="when">${x ? `<b>${now}</b> <s>${old}</s>` : old}</span>
+        ${hearTimes(song, t, times, i) ? `<button class="hear" data-hear="${i}" aria-label="${i + 1}번 소절 들어보기">${ICON.play}</button>` : ''}</div>
+      ${x ? `<div class="row">${nudge(n, '시작')}${i === song.lines.length - 1 && n + 1 < t.taps.length ? nudge(n + 1, '끝') : ''}</div>` : ''}</li>`;
   }).join('');
   const last = [...times].find(([, x]) => x.end === null);
   $('#copyNote').textContent = last ? `${last[0] + 1}번 소절은 끝을 누르지 않아서 원래 시간 그대로 둬요.` : '';
   $('#undo').disabled = !t.taps.length;
   updateTap();
 }
+// 들어볼 구간. 새로 찍은 시간(보정 포함)이 먼저, 없으면 원래 시간. 둘 다 없으면 null
+function hearTimes(song, t, times, i) {
+  const x = times.get(i), l = song.lines[i];
+  if (x) return x.end !== null && x.end > x.start ? x : null;
+  return l.start !== null && l.end > l.start ? l : null;
+}
+// 찍은 지점 하나만 옮긴다. 그 지점을 경계로 하는 앞 소절의 끝과 이 소절의 시작만 바뀌고, 옆 지점은 넘지 못한다.
+function nudgeTap(song, k, dir) {
+  const t = tapState(song), at = Math.round((t.taps[k] + dir * 0.1) * 100) / 100;
+  if (!(at > (t.taps[k - 1] ?? -Infinity) && at < (t.taps[k + 1] ?? Infinity) && at >= 0)) return;
+  t.taps[k] = at;
+  saveTaps();
+  updateTimes(song);
+}
 function updateTap() {
   const btn = $('#tap');
   if (!btn) return;
   const t = tapping, at = t.from + t.taps.length, n = songs.find(s => s.file === t.file).lines.length;
   btn.textContent = at < n ? `${at + 1}번 소절 시작` : at === n ? '마지막 소절 끝' : '다 찍었어요';
-  btn.disabled = at > n || !player.playing;
-  player.setRate(t.rate);
+  btn.disabled = at > n || !player.playing || player.line !== WHOLE_SONG; // 구간을 들어보는 중에는 찍지 않는다
+  player.setRate(player.line === WHOLE_SONG ? t.rate : 1); // 구간은 보통 속도로 듣는다
 }
 
 function tapNow(song) {
@@ -100,10 +118,17 @@ document.addEventListener('click', e => {
   const song = timingSong(), btn = e.target.closest('button');
   if (!song || !btn) return;
   const t = tapState(song);
-  // 처음 재생할 때는 찍던 곳 조금 전부터 듣는다. 이 다음에 app.js가 재생을 시작한다.
-  if (btn.id === 'play' && player.fresh) {
+  // 처음 재생할 때와 구간을 들어본 뒤에는 찍던 곳 조금 전부터 듣는다. 이 다음에 app.js가 재생을 시작한다.
+  if (btn.id === 'play' && (player.fresh || (player.line !== WHOLE_SONG && !player.playing))) {
+    player.line = WHOLE_SONG;
     const from = t.taps.length ? t.taps.at(-1) : song.lines[t.from].start;
     if (from) player.seek(from - 3);
+  } else if (btn.dataset.hear) {
+    const x = hearTimes(song, t, tappedTimes(song, t), +btn.dataset.hear);
+    if (x) player.hear(x.start, x.end);
+  } else if (btn.dataset.nudge) {
+    const [k, dir] = btn.dataset.nudge.split(',').map(Number);
+    nudgeTap(song, k, dir);
   } else if (btn.id === 'tap' && e.detail === 0) tapNow(song); // 키보드로 누른 경우
   else if (btn.id === 'undo' && t.taps.length) {
     player.seek(t.taps.pop() - 3); // 지운 소절이 시작하기 조금 전으로 되감는다

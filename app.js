@@ -125,7 +125,7 @@ function updatePlay() {
   const btn = $('#play');
   if (!btn) return;
   btn.innerHTML = !player.ready && !player.message ? '불러오는 중'
-    : player.playing ? ICON.pause + '멈춤' : ICON.play + (player.line === WHOLE_SONG ? '노래 듣기' : '소절 듣기');
+    : player.playing ? ICON.pause + '멈춤' : ICON.play + (player.line === WHOLE_SONG || timingSong() ? '노래 듣기' : '소절 듣기');
   btn.disabled = !player.canPlay();
   updateTap();
   $('#message').textContent = player.message || (player.line.end > player.line.start ? '' : '곡 파일에 소절 시간이 없거나 잘못됐어요.');
