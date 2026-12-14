@@ -57,7 +57,7 @@ function lyricHtml(line) {
   return html + esc(line.ja.slice(pos));
 }
 function songListView() {
-  return '<h1>곡 목록</h1>' + (notice ? `<p class="warn" role="status">${esc(notice)}</p>` : '')
+  return '<h1>곡 목록</h1>' + (notice ? `<p class="warn" role="status">${esc(notice)}</p>` : '') + reviewEntryHtml()
     + (songs.map(s => `<a class="item song" href="#/${encodeURIComponent(s.file)}">
       <div class="cover">${s.videoId ? `<img src="https://i.ytimg.com/vi/${esc(s.videoId)}/mqdefault.jpg" alt="" onerror="this.remove()">` : ''}</div>
       <div><div class="title">${esc(s.title || s.file)}</div>
@@ -228,7 +228,10 @@ function render() {
       if ($('#words') && shown === url) $('#words').innerHTML = wordsHtml(line);
     }, () => {});
   } else {
-    app.innerHTML = timing ? timesView(song) : song ? lineListView(song) : file === 'setup' && !ON_PC ? setupView() : songListView();
+    app.innerHTML = timing ? timesView(song) : song ? lineListView(song) : file === 'setup' && !ON_PC ? setupView()
+      : file === 'review' ? (i ? reviewCardView(i) : reviewView()) : songListView();
+    // 복습 카드의 한자 풀이 자료가 아직 없으면 받고 나서 다시 그린다
+    if (file === 'review' && i && !kanjiData) loadKanji().then(() => { if (shown === url) render(); }, () => {});
     if (!song) lastLine = null;
   }
   if (listening) {
@@ -248,6 +251,7 @@ document.addEventListener('click', e => {
   }
   if (!btn) return;
   if (btn.id === 'play') player.playing ? player.stop() : player.play();
+  else if (btn.dataset.mark) toggleMark(btn.dataset.mark);
   else if (btn.dataset.from) {
     handScroll = 0; // 방금 스크롤했어도 바로 따라간다
     followed = '';

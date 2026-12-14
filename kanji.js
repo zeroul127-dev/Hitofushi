@@ -142,6 +142,7 @@ function kanjiCard(k, used) {
       ${rows.length ? `<dl>${rows.map(([t, v]) => `<dt>${t}</dt><dd>${v}</dd>`).join('')}</dl>`
         : `<p class="sub">${kanjiData ? '사전에 없는 한자예요.' : '한자 풀이를 불러오는 중…'}</p>`}</div>
     <a class="dict" href="https://hanja.dict.naver.com/#/search?query=${encodeURIComponent(k.char)}" target="_blank" rel="noopener" aria-label="${esc(k.char)} 네이버 한자사전에서 보기">↗</a>
+    ${markButton(k.char)}
   </div>`;
 }
 // 소절의 단어와 한자를 차례로 늘어놓는다. 앞에서 풀이한 한자는 글자만 작게 보여준다.
