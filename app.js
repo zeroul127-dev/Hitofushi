@@ -229,9 +229,10 @@ function render() {
     }, () => {});
   } else {
     app.innerHTML = timing ? timesView(song) : song ? lineListView(song) : file === 'setup' && !ON_PC ? setupView()
-      : file === 'review' ? (i ? reviewCardView(i) : reviewView()) : songListView();
-    // 복습 카드의 한자 풀이 자료가 아직 없으면 받고 나서 다시 그린다
-    if (file === 'review' && i && !kanjiData) loadKanji().then(() => { if (shown === url) render(); }, () => {});
+      : file === 'review' ? (i ? reviewCardView(i) : reviewView()) : file === 'quiz' ? quizView() : songListView();
+    // 복습 카드와 퀴즈에 쓸 한자 풀이 자료가 아직 없으면 받고 나서 다시 그린다
+    if (((file === 'review' && i) || file === 'quiz') && !kanjiData) loadKanji().then(() => { if (shown === url) render(); }, () => {});
+    if (file === 'quiz' && $('#quiz')) fitQuiz();
     if (!song) lastLine = null;
   }
   if (listening) {
